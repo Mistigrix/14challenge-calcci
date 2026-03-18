@@ -7,7 +7,9 @@ export default defineNuxtConfig({
   // Polices Google Fonts
   app: {
     head: {
+      title: 'CalcCI — Calculatrice',
       link: [
+        { rel: 'icon', type: 'image/svg+xml', href: '/favicon.svg' },
         {
           rel: 'stylesheet',
           href: 'https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@200;300;400;500;600;700&family=DM+Sans:wght@400;500;600;700&display=swap',

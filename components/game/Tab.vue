@@ -91,7 +91,12 @@
       <div class="game__icon">{{ game.score.value >= game.bestScore.value ? '🏆' : '🎯' }}</div>
       <h3 class="game__title">Partie terminée !</h3>
 
-      <div class="game__results" :class="{ 'game__results--light': !isDark }">
+      <!-- Carte de score (utilisée pour le PDF) -->
+      <div ref="scoreCard" class="game__results" :class="{ 'game__results--light': !isDark }">
+        <div class="game__result-header">
+          <span class="game__result-brand">CalcCI Speed Math</span>
+          <span class="game__result-date">{{ currentDate }}</span>
+        </div>
         <div class="game__result-row">
           <span>Score</span>
           <span class="game__result-val game__result-val--orange">{{ game.score.value }}</span>
@@ -105,12 +110,31 @@
           <span class="game__result-val">{{ game.correctAnswered.value }} / {{ game.totalAnswered.value }}</span>
         </div>
         <div class="game__result-row" :class="{ 'game__result-row--light': !isDark }">
+          <span>Précision</span>
+          <span class="game__result-val">{{ accuracy }}%</span>
+        </div>
+        <div class="game__result-row" :class="{ 'game__result-row--light': !isDark }">
           <span>Meilleure série</span>
-          <span class="game__result-val">🔥 {{ game.bestStreak.value }}</span>
+          <span class="game__result-val">{{ game.bestStreak.value }}</span>
+        </div>
+        <div class="game__result-row" :class="{ 'game__result-row--light': !isDark }">
+          <span>Difficulté</span>
+          <span class="game__result-val">{{ game.difficulty.value }}</span>
         </div>
       </div>
 
-      <button class="game__play-btn" @click="game.startGame()">Rejouer</button>
+      <!-- Boutons d'action -->
+      <div class="game__actions">
+        <button class="game__play-btn" @click="game.startGame()">Rejouer</button>
+        <div class="game__share-row">
+          <button class="game__share-btn" @click="shareScore">
+            Partager
+          </button>
+          <button class="game__share-btn game__share-btn--pdf" @click="exportPdf">
+            PDF
+          </button>
+        </div>
+      </div>
     </div>
   </div>
 </template>
@@ -119,12 +143,220 @@
 defineProps<{ isDark: boolean }>()
 
 const game = useGame()
+const scoreCard = ref<HTMLElement | null>(null)
 
 const difficulties = [
   { key: 'facile' as const, label: 'Facile', emoji: '😊', time: 60 },
   { key: 'moyen' as const, label: 'Moyen', emoji: '🤔', time: 45 },
   { key: 'difficile' as const, label: 'Difficile', emoji: '🔥', time: 30 },
 ]
+
+// Date formatée pour l'affichage
+const currentDate = computed(() => {
+  return new Date().toLocaleDateString('fr-FR', {
+    day: 'numeric', month: 'long', year: 'numeric',
+  })
+})
+
+// Précision en pourcentage
+const accuracy = computed(() => {
+  if (game.totalAnswered.value === 0) return 0
+  return Math.round((game.correctAnswered.value / game.totalAnswered.value) * 100)
+})
+
+// Texte du score pour le partage
+function scoreText(): string {
+  return [
+    `🧮 CalcCI Speed Math`,
+    `🏆 Score: ${game.score.value}`,
+    `✅ ${game.correctAnswered.value}/${game.totalAnswered.value} (${accuracy.value}%)`,
+    `🔥 Série max: ${game.bestStreak.value}`,
+    `📊 Difficulté: ${game.difficulty.value}`,
+    ``,
+    `Joue sur CalcCI !`,
+  ].join('\n')
+}
+
+// Partager via Web Share API ou copier dans le presse-papier
+async function shareScore() {
+  const text = scoreText()
+
+  // Essayer le Web Share API (mobile)
+  if (navigator.share) {
+    try {
+      await navigator.share({ title: 'CalcCI Speed Math', text })
+      return
+    } catch {
+      // L'utilisateur a annulé ou erreur — on copie à la place
+    }
+  }
+
+  // Fallback : copier dans le presse-papier
+  try {
+    await navigator.clipboard.writeText(text)
+    alert('Score copié dans le presse-papier !')
+  } catch {
+    alert('Impossible de partager le score')
+  }
+}
+
+// Exporter le score en PDF avec design soigné
+async function exportPdf() {
+  const { jsPDF } = await import('jspdf')
+  const pdf = new jsPDF('p', 'mm', 'a4')
+  const W = 210
+  const H = 297
+
+  // --- Fond sombre ---
+  pdf.setFillColor(13, 13, 15)
+  pdf.rect(0, 0, W, H, 'F')
+
+  // --- Filigrane "CalcCI" répété en diagonale ---
+  pdf.setTextColor(30, 30, 35)
+  pdf.setFontSize(48)
+  for (let y = -20; y < H + 40; y += 45) {
+    for (let x = -40; x < W + 40; x += 100) {
+      pdf.text('CalcCI', x, y, { angle: -30 })
+    }
+  }
+
+  // --- Orbe néon orange (cercle flou en haut à gauche) ---
+  pdf.setFillColor(255, 159, 28)
+  pdf.setGState(new pdf.GState({ opacity: 0.04 }))
+  pdf.circle(30, 40, 60, 'F')
+  // Orbe néon vert (cercle flou en bas à droite)
+  pdf.setFillColor(46, 196, 182)
+  pdf.circle(180, 260, 60, 'F')
+  pdf.setGState(new pdf.GState({ opacity: 1 }))
+
+  // --- Drapeau CI en haut ---
+  const flagY = 22
+  const flagW = 30
+  const flagH = 4
+  const flagX = (W - flagW) / 2
+  pdf.setFillColor(255, 159, 28)
+  pdf.rect(flagX, flagY, flagW / 3, flagH, 'F')
+  pdf.setFillColor(255, 255, 255)
+  pdf.rect(flagX + flagW / 3, flagY, flagW / 3, flagH, 'F')
+  pdf.setFillColor(46, 196, 182)
+  pdf.rect(flagX + (flagW * 2) / 3, flagY, flagW / 3, flagH, 'F')
+
+  // --- Titre ---
+  pdf.setFontSize(32)
+  pdf.setTextColor(255, 159, 28)
+  pdf.text('CalcCI', W / 2, 40, { align: 'center' })
+  pdf.setFontSize(14)
+  pdf.setTextColor(100, 100, 100)
+  pdf.text('Speed Math — Résultat de partie', W / 2, 48, { align: 'center' })
+
+  // --- Date ---
+  pdf.setFontSize(10)
+  pdf.setTextColor(80, 80, 80)
+  pdf.text(currentDate.value, W / 2, 56, { align: 'center' })
+
+  // --- Ligne de séparation ---
+  pdf.setDrawColor(255, 159, 28)
+  pdf.setLineWidth(0.5)
+  pdf.line(40, 62, W - 40, 62)
+
+  // --- Score principal (grand, centré) ---
+  pdf.setFontSize(64)
+  pdf.setTextColor(255, 159, 28)
+  pdf.text(String(game.score.value), W / 2, 90, { align: 'center' })
+  pdf.setFontSize(12)
+  pdf.setTextColor(150, 150, 150)
+  pdf.text('POINTS', W / 2, 98, { align: 'center' })
+
+  // --- Carte de stats ---
+  const cardX = 30
+  const cardY = 110
+  const cardW = W - 60
+  const cardH = 90
+  const cardR = 4
+
+  // Fond de la carte
+  pdf.setFillColor(22, 22, 25)
+  pdf.roundedRect(cardX, cardY, cardW, cardH, cardR, cardR, 'F')
+  // Bordure de la carte
+  pdf.setDrawColor(40, 40, 48)
+  pdf.setLineWidth(0.3)
+  pdf.roundedRect(cardX, cardY, cardW, cardH, cardR, cardR, 'S')
+
+  // Contenu de la carte — ligne par ligne
+  const stats = [
+    { label: 'Bonnes réponses', value: `${game.correctAnswered.value} / ${game.totalAnswered.value}`, color: [221, 221, 221] },
+    { label: 'Précision', value: `${accuracy.value}%`, color: [46, 196, 182] },
+    { label: 'Meilleure série', value: String(game.bestStreak.value), color: [255, 159, 28] },
+    { label: 'Meilleur score', value: String(game.bestScore.value), color: [46, 196, 182] },
+    { label: 'Difficulté', value: game.difficulty.value, color: [221, 221, 221] },
+  ]
+
+  const lineH = 15
+  const startY = cardY + 14
+
+  stats.forEach((stat, i) => {
+    const y = startY + i * lineH
+
+    // Séparateur entre les lignes
+    if (i > 0) {
+      pdf.setDrawColor(35, 35, 40)
+      pdf.setLineWidth(0.2)
+      pdf.line(cardX + 10, y - 5, cardX + cardW - 10, y - 5)
+    }
+
+    // Label
+    pdf.setFontSize(11)
+    pdf.setTextColor(120, 120, 120)
+    pdf.text(stat.label, cardX + 14, y)
+
+    // Valeur
+    pdf.setFontSize(13)
+    pdf.setTextColor(stat.color[0], stat.color[1], stat.color[2])
+    pdf.text(stat.value, cardX + cardW - 14, y, { align: 'right' })
+  })
+
+  // --- Ligne de séparation basse ---
+  pdf.setDrawColor(40, 40, 48)
+  pdf.setLineWidth(0.3)
+  pdf.line(40, 215, W - 40, 215)
+
+  // --- Message motivant ---
+  const messages = [
+    { min: 0, text: 'Continue de t\'entraîner !' },
+    { min: 50, text: 'Bien joué, tu progresses !' },
+    { min: 100, text: 'Excellent score !' },
+    { min: 200, text: 'Tu es une machine de calcul !' },
+    { min: 500, text: 'Incroyable ! Génie des maths !' },
+  ]
+  const msg = [...messages].reverse().find(m => game.score.value >= m.min)
+  pdf.setFontSize(14)
+  pdf.setTextColor(46, 196, 182)
+  pdf.text(msg?.text || '', W / 2, 225, { align: 'center' })
+
+  // --- QR / lien ---
+  pdf.setFontSize(9)
+  pdf.setTextColor(80, 80, 80)
+  pdf.text('Joue toi aussi sur CalcCI — 225os.com', W / 2, 235, { align: 'center' })
+
+  // --- Pied de page ---
+  // Drapeau mini en bas
+  const fFlagY = 275
+  const fFlagW = 16
+  const fFlagX = (W - fFlagW) / 2
+  pdf.setFillColor(255, 159, 28)
+  pdf.rect(fFlagX, fFlagY, fFlagW / 3, 2, 'F')
+  pdf.setFillColor(255, 255, 255)
+  pdf.rect(fFlagX + fFlagW / 3, fFlagY, fFlagW / 3, 2, 'F')
+  pdf.setFillColor(46, 196, 182)
+  pdf.rect(fFlagX + (fFlagW * 2) / 3, fFlagY, fFlagW / 3, 2, 'F')
+
+  pdf.setFontSize(8)
+  pdf.setTextColor(60, 60, 60)
+  pdf.text('CHALLENGE 14-14-14 // JOUR 6 // MARS 2026', W / 2, 283, { align: 'center' })
+  pdf.text('CalcCI v1.0 — Made with love in Côte d\'Ivoire', W / 2, 288, { align: 'center' })
+
+  pdf.save(`calcci-score-${game.score.value}.pdf`)
+}
 </script>
 
 <style scoped>
@@ -371,6 +603,67 @@ const difficulties = [
 
 .game__result-val--orange { color: var(--color-orange); }
 .game__result-val--green { color: var(--color-green); }
+
+.game__result-header {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  padding-bottom: 8px;
+  margin-bottom: 6px;
+  border-bottom: 1px solid var(--dark-border);
+}
+
+.game__result-brand {
+  font-size: 11px;
+  font-weight: 700;
+  color: var(--color-orange);
+  font-family: var(--font-mono);
+}
+
+.game__result-date {
+  font-size: 9px;
+  color: var(--dark-text-dim);
+  font-family: var(--font-mono);
+}
+
+.game__actions {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 12px;
+}
+
+.game__share-row {
+  display: flex;
+  gap: 10px;
+}
+
+.game__share-btn {
+  padding: 10px 24px;
+  border-radius: 8px;
+  border: 1px solid var(--color-green);
+  background: transparent;
+  color: var(--color-green);
+  font-size: 13px;
+  font-weight: 600;
+  font-family: var(--font-mono);
+  cursor: pointer;
+  transition: transform 0.15s, background 0.15s;
+}
+
+.game__share-btn:hover {
+  background: rgba(46, 196, 182, 0.1);
+  transform: scale(1.05);
+}
+
+.game__share-btn--pdf {
+  border-color: var(--color-orange);
+  color: var(--color-orange);
+}
+
+.game__share-btn--pdf:hover {
+  background: rgba(255, 159, 28, 0.1);
+}
 
 .grid {
   display: grid;
