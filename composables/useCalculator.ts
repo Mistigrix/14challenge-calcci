@@ -1,16 +1,17 @@
 // Logique principale de la calculatrice
-// Gère le state, les opérations standard, scientifiques et l'historique
+// State partagé (singleton) — tous les composants accèdent à la même instance
+
+// State déclaré EN DEHORS de la fonction = partagé entre tous les appels
+const display = ref('0')
+const previousValue = ref<number | null>(null)
+const operator = ref<string | null>(null)
+const resetNext = ref(false)
+const history = ref('')
+const calcHistory = ref<string[]>([])
+const toastMessage = ref('')
+const toastVisible = ref(false)
 
 export function useCalculator() {
-  const display = ref('0')
-  const previousValue = ref<number | null>(null)
-  const operator = ref<string | null>(null)
-  const resetNext = ref(false)
-  const history = ref('')
-  const calcHistory = ref<string[]>([])
-  const toastMessage = ref('')
-  const toastVisible = ref(false)
-
   // Calcul factoriel
   function factorial(n: number): number {
     if (n <= 1) return 1
