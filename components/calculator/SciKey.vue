@@ -6,6 +6,8 @@
     @mousedown="onPress"
     @mouseup="onRelease"
     @mouseleave="onRelease"
+    @touchstart.passive="onTouchStart"
+    @touchend.passive="onRelease"
     @click="$emit('press')"
   >
     <span class="sci-key__label">{{ label }}</span>
@@ -28,16 +30,28 @@ defineEmits<{
 const rippleActive = ref(false)
 const rippleStyle = ref({})
 
-function onPress(e: MouseEvent) {
-  const el = e.currentTarget as HTMLElement
-  el.style.transform = 'scale(0.93)'
-  const rect = el.getBoundingClientRect()
-  rippleStyle.value = { left: (e.clientX - rect.left) + 'px', top: (e.clientY - rect.top) + 'px' }
+function triggerRipple(x: number, y: number) {
+  rippleStyle.value = { left: x + 'px', top: y + 'px' }
   rippleActive.value = true
   setTimeout(() => { rippleActive.value = false }, 400)
 }
 
-function onRelease(e: MouseEvent) {
+function onPress(e: MouseEvent) {
+  const el = e.currentTarget as HTMLElement
+  el.style.transform = 'scale(0.93)'
+  const rect = el.getBoundingClientRect()
+  triggerRipple(e.clientX - rect.left, e.clientY - rect.top)
+}
+
+function onTouchStart(e: TouchEvent) {
+  const el = e.currentTarget as HTMLElement
+  el.style.transform = 'scale(0.93)'
+  const touch = e.touches[0]
+  const rect = el.getBoundingClientRect()
+  triggerRipple(touch.clientX - rect.left, touch.clientY - rect.top)
+}
+
+function onRelease(e: Event) {
   const el = e.currentTarget as HTMLElement
   el.style.transform = 'scale(1)'
 }

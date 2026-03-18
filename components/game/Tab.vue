@@ -69,20 +69,20 @@
 
       <!-- Clavier du jeu -->
       <div class="grid">
-        <CalculatorKey label="7" :is-dark="isDark" @press="game.inputDigit('7')" />
-        <CalculatorKey label="8" :is-dark="isDark" @press="game.inputDigit('8')" />
-        <CalculatorKey label="9" :is-dark="isDark" @press="game.inputDigit('9')" />
-        <CalculatorKey label="DEL" color="#e71d36" bg="#1c1215" :font-size="14" :is-dark="isDark" @press="game.inputDigit('DEL')" />
-        <CalculatorKey label="4" :is-dark="isDark" @press="game.inputDigit('4')" />
-        <CalculatorKey label="5" :is-dark="isDark" @press="game.inputDigit('5')" />
-        <CalculatorKey label="6" :is-dark="isDark" @press="game.inputDigit('6')" />
-        <CalculatorKey label="-" color="#ff9f1c" :is-dark="isDark" @press="game.inputDigit('-')" />
-        <CalculatorKey label="1" :is-dark="isDark" @press="game.inputDigit('1')" />
-        <CalculatorKey label="2" :is-dark="isDark" @press="game.inputDigit('2')" />
-        <CalculatorKey label="3" :is-dark="isDark" @press="game.inputDigit('3')" />
-        <CalculatorKey label="." :is-dark="isDark" @press="game.inputDigit('.')" />
-        <CalculatorKey label="0" :span="2" :is-dark="isDark" @press="game.inputDigit('0')" />
-        <CalculatorKey label="=" color="#fff" bg="#ff9f1c" :span="2" :is-dark="isDark" @press="game.submitAnswer()" />
+        <CalculatorKey label="7" :is-dark="isDark" @press="() => game.inputDigit('7')" />
+        <CalculatorKey label="8" :is-dark="isDark" @press="() => game.inputDigit('8')" />
+        <CalculatorKey label="9" :is-dark="isDark" @press="() => game.inputDigit('9')" />
+        <CalculatorKey label="DEL" color="#e71d36" bg="#1c1215" :font-size="14" :is-dark="isDark" @press="() => game.inputDigit('DEL')" />
+        <CalculatorKey label="4" :is-dark="isDark" @press="() => game.inputDigit('4')" />
+        <CalculatorKey label="5" :is-dark="isDark" @press="() => game.inputDigit('5')" />
+        <CalculatorKey label="6" :is-dark="isDark" @press="() => game.inputDigit('6')" />
+        <CalculatorKey label="-" color="#ff9f1c" :is-dark="isDark" @press="() => game.inputDigit('-')" />
+        <CalculatorKey label="1" :is-dark="isDark" @press="() => game.inputDigit('1')" />
+        <CalculatorKey label="2" :is-dark="isDark" @press="() => game.inputDigit('2')" />
+        <CalculatorKey label="3" :is-dark="isDark" @press="() => game.inputDigit('3')" />
+        <CalculatorKey label="." :is-dark="isDark" @press="() => game.inputDigit('.')" />
+        <CalculatorKey label="0" :span="2" :is-dark="isDark" @press="() => game.inputDigit('0')" />
+        <CalculatorKey label="=" color="#fff" bg="#ff9f1c" :span="2" :is-dark="isDark" @press="() => game.submitAnswer()" />
       </div>
     </div>
 
