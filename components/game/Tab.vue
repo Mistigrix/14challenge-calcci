@@ -173,7 +173,8 @@ function scoreText(): string {
     `🔥 Série max: ${game.bestStreak.value}`,
     `📊 Difficulté: ${game.difficulty.value}`,
     ``,
-    `Joue sur CalcCI !`,
+    `Tu peux faire mieux ? Joue maintenant 👇`,
+    `https://meteoci.chalenge14.com`,
   ].join('\n')
 }
 
