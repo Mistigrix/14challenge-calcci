@@ -1,0 +1,95 @@
+<template>
+  <!-- Bouton scientifique avec effet ripple -->
+  <button
+    class="sci-key"
+    :class="{ 'sci-key--light': !isDark }"
+    @mousedown="onPress"
+    @mouseup="onRelease"
+    @mouseleave="onRelease"
+    @click="$emit('press')"
+  >
+    <span class="sci-key__label">{{ label }}</span>
+    <span v-if="rippleActive" class="sci-key__ripple" :style="rippleStyle" />
+  </button>
+</template>
+
+<script setup lang="ts">
+withDefaults(defineProps<{
+  label: string
+  isDark?: boolean
+}>(), {
+  isDark: true,
+})
+
+defineEmits<{
+  press: []
+}>()
+
+const rippleActive = ref(false)
+const rippleStyle = ref({})
+
+function onPress(e: MouseEvent) {
+  const el = e.currentTarget as HTMLElement
+  el.style.transform = 'scale(0.93)'
+  const rect = el.getBoundingClientRect()
+  rippleStyle.value = { left: (e.clientX - rect.left) + 'px', top: (e.clientY - rect.top) + 'px' }
+  rippleActive.value = true
+  setTimeout(() => { rippleActive.value = false }, 400)
+}
+
+function onRelease(e: MouseEvent) {
+  const el = e.currentTarget as HTMLElement
+  el.style.transform = 'scale(1)'
+}
+</script>
+
+<style scoped>
+.sci-key {
+  padding: 8px 4px;
+  border-radius: 6px;
+  border: 1px solid #2a2a30;
+  background: #1a1a1e;
+  cursor: pointer;
+  font-size: 12px;
+  font-weight: 500;
+  color: #2ec4b6;
+  font-family: 'JetBrains Mono', monospace;
+  transition: all 0.1s;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  position: relative;
+  overflow: hidden;
+  -webkit-tap-highlight-color: transparent;
+  user-select: none;
+}
+
+.sci-key--light {
+  background: #e8e8ec;
+  border-color: #d0d0d5;
+  color: #0e8a7e;
+}
+
+.sci-key__label {
+  position: relative;
+  z-index: 1;
+}
+
+.sci-key__ripple {
+  position: absolute;
+  width: 80px;
+  height: 80px;
+  border-radius: 50%;
+  background: rgba(46, 196, 182, 0.2);
+  transform: translate(-50%, -50%) scale(0);
+  animation: sci-ripple 0.4s ease-out forwards;
+  pointer-events: none;
+}
+
+@keyframes sci-ripple {
+  to {
+    transform: translate(-50%, -50%) scale(3);
+    opacity: 0;
+  }
+}
+</style>
