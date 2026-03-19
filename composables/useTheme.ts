@@ -1,9 +1,11 @@
 // Gestion du thème clair/sombre
-// Persiste le choix dans le localStorage
+// Le choix est persisté dans le localStorage pour être conservé entre les sessions.
+// Par défaut, le thème sombre est activé (cohérent avec le design rétro-futuriste).
 
 export function useTheme() {
   const isDark = ref(true)
 
+  // Au montage, on restaure la préférence sauvegardée si elle existe
   onMounted(() => {
     const saved = localStorage.getItem('calcci-theme')
     if (saved !== null) {
@@ -11,6 +13,7 @@ export function useTheme() {
     }
   })
 
+  // Bascule entre les thèmes et persiste immédiatement le choix
   function toggleTheme() {
     isDark.value = !isDark.value
     localStorage.setItem('calcci-theme', isDark.value ? 'dark' : 'light')

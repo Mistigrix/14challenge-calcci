@@ -1,5 +1,6 @@
-// Jeu Speed Math — résoudre des calculs le plus vite possible
-// Génère des problèmes aléatoires avec difficulté croissante
+// Jeu "Speed Math" — mini-jeu de calcul mental chronométré
+// Génère des problèmes aléatoires avec 3 niveaux de difficulté
+// Le score augmente selon la difficulté et les séries de bonnes réponses (streak)
 
 type Difficulty = 'facile' | 'moyen' | 'difficile'
 
@@ -9,58 +10,62 @@ interface Problem {
 }
 
 export function useGame() {
+  // --- État du jeu ---
   const score = ref(0)
   const bestScore = ref(0)
-  const lives = ref(3)
+  const lives = ref(3) // Le joueur a 3 vies ; à 0, la partie s'arrête
   const timeLeft = ref(0)
   const isPlaying = ref(false)
   const difficulty = ref<Difficulty>('facile')
   const currentProblem = ref<Problem | null>(null)
   const userAnswer = ref('')
-  const feedback = ref<'correct' | 'wrong' | null>(null)
-  const streak = ref(0)
+  const feedback = ref<'correct' | 'wrong' | null>(null) // Feedback visuel temporaire après chaque réponse
+  const streak = ref(0) // Série de bonnes réponses consécutives
   const bestStreak = ref(0)
   const totalAnswered = ref(0)
   const correctAnswered = ref(0)
 
   let timerInterval: ReturnType<typeof setInterval> | null = null
 
-  // Charger le meilleur score depuis le localStorage
+  // Récupérer le meilleur score persisté dans le localStorage au montage
   onMounted(() => {
     const saved = localStorage.getItem('calcci-best-score')
     if (saved) bestScore.value = parseInt(saved)
   })
 
-  // Générer un nombre aléatoire dans un intervalle
+  // --- Génération de problèmes ---
+
   function randomInt(min: number, max: number): number {
     return Math.floor(Math.random() * (max - min + 1)) + min
   }
 
-  // Générer un problème selon la difficulté
+  // Crée un problème adapté à la difficulté choisie
+  // Chaque niveau a des plages de nombres et des opérations différentes
   function generateProblem(): Problem {
     let a: number, b: number, op: string, answer: number
 
     switch (difficulty.value) {
       case 'facile':
-        // Addition et soustraction, petits nombres
+        // Addition et soustraction uniquement, nombres entre 1 et 20
         a = randomInt(1, 20)
         b = randomInt(1, 20)
         op = Math.random() > 0.5 ? '+' : '-'
-        if (op === '-' && b > a) [a, b] = [b, a] // Éviter les négatifs
+        if (op === '-' && b > a) [a, b] = [b, a] // On s'assure que le résultat reste positif
         answer = op === '+' ? a + b : a - b
         break
 
       case 'moyen':
-        // Toutes opérations, nombres moyens
+        // Les 4 opérations avec des nombres moyens
         op = ['+', '-', '*', '/'][randomInt(0, 3)]
         if (op === '*') {
           a = randomInt(2, 12)
           b = randomInt(2, 12)
           answer = a * b
         } else if (op === '/') {
+          // On génère la division à l'envers pour garantir un résultat entier
           b = randomInt(2, 12)
           answer = randomInt(2, 12)
-          a = b * answer // Assurer une division exacte
+          a = b * answer
         } else {
           a = randomInt(10, 100)
           b = randomInt(10, 100)
@@ -70,35 +75,32 @@ export function useGame() {
         break
 
       case 'difficile':
-        // Opérations complexes, grands nombres, carrés
+        // Opérations variées avec grands nombres et carrés
         const type = randomInt(0, 4)
         if (type === 0) {
-          // Multiplication difficile
           a = randomInt(12, 50)
           b = randomInt(2, 20)
           op = '*'
           answer = a * b
         } else if (type === 1) {
-          // Division
+          // Division inversée pour résultat entier
           b = randomInt(3, 25)
           answer = randomInt(3, 25)
           a = b * answer
           op = '/'
         } else if (type === 2) {
-          // Addition de grands nombres
           a = randomInt(100, 999)
           b = randomInt(100, 999)
           op = '+'
           answer = a + b
         } else if (type === 3) {
-          // Soustraction
           a = randomInt(100, 999)
           b = randomInt(100, 999)
           if (b > a) [a, b] = [b, a]
           op = '-'
           answer = a - b
         } else {
-          // Carré
+          // Calcul de carré (ex: 7²)
           a = randomInt(2, 15)
           op = '²'
           b = 0
@@ -114,7 +116,9 @@ export function useGame() {
     return { question, answer }
   }
 
-  // Démarrer le jeu
+  // --- Contrôle du jeu ---
+
+  // Initialise une nouvelle partie : remet les compteurs à zéro et lance le timer
   function startGame() {
     score.value = 0
     lives.value = 3
@@ -124,7 +128,7 @@ export function useGame() {
     feedback.value = null
     isPlaying.value = true
 
-    // Timer selon la difficulté
+    // La durée varie selon la difficulté pour équilibrer la progression
     const durations: Record<Difficulty, number> = { facile: 60, moyen: 45, difficile: 30 }
     timeLeft.value = durations[difficulty.value]
 
@@ -132,7 +136,7 @@ export function useGame() {
     startTimer()
   }
 
-  // Timer du jeu
+  // Décompte d'une seconde ; fin de partie quand le temps est écoulé
   function startTimer() {
     if (timerInterval) clearInterval(timerInterval)
     timerInterval = setInterval(() => {
@@ -143,14 +147,16 @@ export function useGame() {
     }, 1000)
   }
 
-  // Passer au problème suivant
   function nextProblem() {
     currentProblem.value = generateProblem()
     userAnswer.value = ''
     feedback.value = null
   }
 
-  // Saisir un chiffre
+  // --- Saisie de la réponse ---
+
+  // Gère la saisie caractère par caractère (clavier numérique du jeu)
+  // Supporte la suppression (DEL), le signe négatif en début, et empêche les doubles points
   function inputDigit(digit: string) {
     if (!isPlaying.value) return
     if (digit === 'DEL') {
@@ -165,7 +171,7 @@ export function useGame() {
     userAnswer.value += digit
   }
 
-  // Valider la réponse
+  // Vérifie la réponse du joueur et gère les conséquences (score, vies, streak)
   function submitAnswer() {
     if (!isPlaying.value || !currentProblem.value || userAnswer.value === '') return
 
@@ -173,21 +179,20 @@ export function useGame() {
     const userNum = parseFloat(userAnswer.value)
 
     if (userNum === currentProblem.value.answer) {
-      // Bonne réponse
+      // Bonne réponse : points de base + bonus de streak tous les 3 bonnes réponses
       feedback.value = 'correct'
       streak.value++
       if (streak.value > bestStreak.value) bestStreak.value = streak.value
       correctAnswered.value++
 
-      // Points bonus selon la difficulté et le streak
       const basePoints: Record<Difficulty, number> = { facile: 10, moyen: 25, difficile: 50 }
       const streakBonus = Math.floor(streak.value / 3) * 5
       score.value += basePoints[difficulty.value] + streakBonus
 
-      // Petit bonus de temps pour les bonnes réponses
+      // Petit bonus de temps (+2s) pour récompenser, plafonné à 90s
       timeLeft.value = Math.min(timeLeft.value + 2, 90)
     } else {
-      // Mauvaise réponse
+      // Mauvaise réponse : perte d'une vie et remise à zéro du streak
       feedback.value = 'wrong'
       streak.value = 0
       lives.value--
@@ -197,13 +202,13 @@ export function useGame() {
       }
     }
 
-    // Passer au suivant après un court délai
+    // Délai court avant le prochain problème pour laisser le feedback visuel s'afficher
     setTimeout(() => {
       if (isPlaying.value) nextProblem()
     }, 400)
   }
 
-  // Fin du jeu
+  // Arrête le timer et persiste le meilleur score si battu
   function endGame() {
     isPlaying.value = false
     if (timerInterval) {
@@ -216,7 +221,7 @@ export function useGame() {
     }
   }
 
-  // Changer la difficulté
+  // On ne peut changer la difficulté que si aucune partie n'est en cours
   function setDifficulty(d: Difficulty) {
     if (!isPlaying.value) difficulty.value = d
   }

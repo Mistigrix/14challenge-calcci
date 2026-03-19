@@ -1,5 +1,6 @@
 <template>
-  <!-- Barre d'onglets de navigation -->
+  <!-- Barre d'onglets de navigation — utilise v-model pour synchroniser l'onglet actif avec le parent
+       Chaque onglet prend la même largeur (flex: 1) pour un rendu équilibré -->
   <div class="tabs" :class="{ 'tabs--light': !isDark }">
     <button
       v-for="t in tabs"
@@ -18,6 +19,7 @@
 </template>
 
 <script setup lang="ts">
+// Le pattern v-model est géré via modelValue + emit('update:modelValue')
 defineProps<{
   modelValue: string
   tabs: { key: string; label: string }[]
@@ -28,6 +30,7 @@ defineEmits<{ 'update:modelValue': [value: string] }>()
 </script>
 
 <style scoped>
+/* Conteneur des onglets avec fond arrondi façon "pill" */
 .tabs {
   display: flex;
   background: var(--dark-display);
@@ -53,6 +56,7 @@ defineEmits<{ 'update:modelValue': [value: string] }>()
   transition: all 0.2s;
 }
 
+/* L'onglet actif a un fond distinct et le texte en orange */
 .tabs__btn--active {
   background: var(--dark-key);
   color: var(--color-orange);

@@ -1,7 +1,7 @@
 <template>
-  <!-- Onglet À propos — infos projet, crew, stack, raccourcis -->
+  <!-- Onglet "À propos" — présente le projet, l'équipe, la stack technique et les raccourcis clavier -->
   <div class="about">
-    <!-- Description -->
+    <!-- Carte de description du projet avec le drapeau CI -->
     <div class="about__card" :class="{ 'about__card--light': !isDark }">
       <div class="about__flag">
         <span class="flag-bar flag-bar--orange" />
@@ -21,7 +21,7 @@
       </p>
     </div>
 
-    <!-- Crew & Stack -->
+    <!-- Grille deux colonnes : équipe à gauche, technologies à droite -->
     <div class="about__grid">
       <div class="about__panel" :class="{ 'about__panel--light': !isDark }">
         <p class="about__label">CREW</p>
@@ -41,7 +41,7 @@
       </div>
     </div>
 
-    <!-- Raccourcis clavier -->
+    <!-- Section raccourcis clavier — aide l'utilisateur à découvrir les touches supportées -->
     <div class="about__panel about__shortcuts" :class="{ 'about__panel--light': !isDark }">
       <p class="about__label">RACCOURCIS CLAVIER</p>
       <div v-for="s in shortcuts" :key="s.key" class="shortcut">
@@ -50,7 +50,7 @@
       </div>
     </div>
 
-    <!-- Footer -->
+    <!-- Liens externes -->
     <div class="about__footer" :class="{ 'about__footer--light': !isDark }">
       <p>
         Open Source sur <span class="link--orange">225os.com</span>
@@ -63,6 +63,7 @@
 <script setup lang="ts">
 defineProps<{ isDark: boolean }>()
 
+// Données statiques de l'équipe
 const crew = [
   { name: 'Bath Dorgeles', role: 'Lead & Front', initials: 'BD' },
   { name: 'Oclin Marcel C.', role: 'Front-end', initials: 'OM' },
@@ -71,6 +72,7 @@ const crew = [
 
 const stack = ['Nuxt.js', 'TypeScript', 'Server-side calc']
 
+// Liste des raccourcis clavier documentés (cohérente avec useKeyboard.ts)
 const shortcuts = [
   { key: '0-9', desc: 'Chiffres' },
   { key: '+ - * /', desc: 'Opérateurs' },
@@ -83,6 +85,7 @@ const shortcuts = [
 <style scoped>
 .about { padding: 8px 0; }
 
+/* --- Carte principale --- */
 .about__card {
   background: var(--dark-panel);
   border-radius: 12px;
@@ -94,6 +97,7 @@ const shortcuts = [
 
 .about__card--light { background: #fff; border-color: var(--light-border); }
 
+/* Mini drapeau CI */
 .about__flag {
   display: flex;
   width: 40px;
@@ -124,6 +128,7 @@ const shortcuts = [
   font-family: var(--font-sans);
 }
 
+/* --- Grille crew/stack --- */
 .about__grid {
   display: grid;
   grid-template-columns: 1fr 1fr;
@@ -152,6 +157,7 @@ const shortcuts = [
   letter-spacing: 1.5px;
 }
 
+/* --- Membres de l'équipe --- */
 .about__member {
   display: flex;
   align-items: center;
@@ -161,6 +167,7 @@ const shortcuts = [
 
 .about__member:last-child { margin-bottom: 0; }
 
+/* Avatar avec dégradé orange-vert (couleurs CI) */
 .about__avatar {
   width: 26px;
   height: 26px;
@@ -192,6 +199,7 @@ const shortcuts = [
   font-family: var(--font-sans);
 }
 
+/* Tags de technologies en vert */
 .about__tag {
   padding: 6px 10px;
   border-radius: 6px;
@@ -212,6 +220,7 @@ const shortcuts = [
 
 .about__tag:last-child { margin-bottom: 0; }
 
+/* --- Pied de page --- */
 .about__footer {
   text-align: center;
   padding: 12px;
@@ -233,6 +242,7 @@ const shortcuts = [
 .link--orange { color: var(--color-orange); font-weight: 600; }
 .link--green { color: var(--color-green); font-weight: 600; }
 
+/* --- Raccourcis clavier --- */
 .shortcut {
   display: flex;
   align-items: center;
@@ -265,6 +275,7 @@ const shortcuts = [
   font-family: var(--font-sans);
 }
 
+/* En mobile, la grille crew/stack passe en une seule colonne */
 @media (max-width: 420px) {
   .about__grid { grid-template-columns: 1fr; }
 }

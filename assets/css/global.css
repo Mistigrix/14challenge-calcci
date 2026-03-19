@@ -1,12 +1,15 @@
-/* Reset et styles de base */
+/* Styles globaux — reset CSS minimal et configuration de base
+   On importe d'abord les variables pour qu'elles soient disponibles partout */
 @import './variables.css';
 
+/* Reset universel — border-box et suppression des marges/paddings par défaut */
 * {
   box-sizing: border-box;
   margin: 0;
   padding: 0;
 }
 
+/* Police de base et fond sombre par défaut (le thème clair est géré par les classes CSS) */
 body {
   font-family: var(--font-sans);
   background: var(--dark-bg);

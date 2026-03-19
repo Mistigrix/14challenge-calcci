@@ -1,5 +1,7 @@
-// Support clavier pour la calculatrice
-// Mappe les touches physiques aux actions de la calculatrice
+// Support clavier physique pour la calculatrice
+// Mappe les touches du clavier aux actions correspondantes de la calculatrice.
+// Ce composable s'enregistre au montage et se nettoie au démontage
+// pour éviter les fuites d'écouteurs d'événements.
 
 export function useKeyboard(calculator: {
   pressNumber: (n: string) => void
@@ -11,45 +13,45 @@ export function useKeyboard(calculator: {
   pressNegate: () => void
 }) {
   function handleKeydown(e: KeyboardEvent) {
-    // Empêcher le comportement par défaut pour les touches utilisées
     const key = e.key
 
-    // Chiffres et point
+    // Chiffres et point décimal — on empêche le comportement par défaut
+    // pour éviter que le navigateur ne scroll ou ne déclenche d'autres actions
     if (/^[0-9.]$/.test(key)) {
       e.preventDefault()
       calculator.pressNumber(key)
       return
     }
 
-    // Opérateurs
+    // Opérateurs arithmétiques de base
     if (['+', '-', '*', '/'].includes(key)) {
       e.preventDefault()
       calculator.pressOperator(key)
       return
     }
 
-    // Égal (Enter ou =)
+    // Validation du calcul : Enter et = déclenchent tous deux l'évaluation
     if (key === 'Enter' || key === '=') {
       e.preventDefault()
       calculator.pressEquals()
       return
     }
 
-    // Supprimer (Backspace)
+    // Backspace supprime le dernier caractère saisi
     if (key === 'Backspace') {
       e.preventDefault()
       calculator.pressDelete()
       return
     }
 
-    // Effacer tout (Escape ou Delete)
+    // Escape et Delete remettent la calculatrice à zéro (comportement AC)
     if (key === 'Escape' || key === 'Delete') {
       e.preventDefault()
       calculator.pressClear()
       return
     }
 
-    // Pourcentage
+    // Touche % pour le calcul de pourcentage
     if (key === '%') {
       e.preventDefault()
       calculator.pressPercent()
@@ -57,6 +59,7 @@ export function useKeyboard(calculator: {
     }
   }
 
+  // Enregistrement/nettoyage de l'écouteur sur le cycle de vie du composant
   onMounted(() => {
     window.addEventListener('keydown', handleKeydown)
   })

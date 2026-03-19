@@ -1,5 +1,6 @@
 <template>
-  <!-- Bouton scientifique avec effet ripple -->
+  <!-- Bouton scientifique — variante plus compacte du Key standard
+       Utilise la couleur verte (accent secondaire CI) pour se distinguer des touches numériques -->
   <button
     class="sci-key"
     :class="{ 'sci-key--light': !isDark }"
@@ -27,6 +28,7 @@ defineEmits<{
   press: []
 }>()
 
+// Même logique de ripple que Key.vue mais avec une taille et couleur adaptées
 const rippleActive = ref(false)
 const rippleStyle = ref({})
 
@@ -36,6 +38,7 @@ function triggerRipple(x: number, y: number) {
   setTimeout(() => { rippleActive.value = false }, 400)
 }
 
+// Effet d'enfoncement légèrement plus prononcé (0.93 vs 0.94) car les touches sont plus petites
 function onPress(e: MouseEvent) {
   const el = e.currentTarget as HTMLElement
   el.style.transform = 'scale(0.93)'
@@ -58,6 +61,7 @@ function onRelease(e: Event) {
 </script>
 
 <style scoped>
+/* Style compact pour les fonctions scientifiques — police plus petite, padding réduit */
 .sci-key {
   padding: 8px 4px;
   border-radius: 6px;
@@ -66,7 +70,7 @@ function onRelease(e: Event) {
   cursor: pointer;
   font-size: 12px;
   font-weight: 500;
-  color: #2ec4b6;
+  color: #2ec4b6; /* Vert CI — distingue visuellement les touches scientifiques */
   font-family: 'JetBrains Mono', monospace;
   transition: all 0.1s;
   display: flex;
@@ -89,6 +93,7 @@ function onRelease(e: Event) {
   z-index: 1;
 }
 
+/* Ripple en vert pour rester cohérent avec la couleur des touches scientifiques */
 .sci-key__ripple {
   position: absolute;
   width: 80px;

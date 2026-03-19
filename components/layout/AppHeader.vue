@@ -1,7 +1,9 @@
 <template>
-  <!-- En-tête avec logo, toggle thème et version -->
+  <!-- En-tête de l'application — contient le logo, le toggle de thème et le numéro de version
+       Le drapeau tricolore (orange/blanc/vert) rappelle les couleurs de la Côte d'Ivoire -->
   <div class="header">
     <div class="header__brand">
+      <!-- Mini drapeau CI comme identité visuelle -->
       <div class="header__flag">
         <span class="header__flag-bar header__flag-bar--orange" />
         <span class="header__flag-bar header__flag-bar--white" />
@@ -10,6 +12,7 @@
       <span class="header__title">Calc<span class="header__title--dim">CI</span></span>
     </div>
     <div class="header__right">
+      <!-- Bouton de changement de thème avec icône contextuelle -->
       <button
         class="header__theme-btn"
         :class="{ 'header__theme-btn--light': !isDark }"
@@ -42,6 +45,7 @@ defineEmits<{ 'toggle-theme': [] }>()
   gap: 8px;
 }
 
+/* Drapeau CI miniature composé de 3 barres colorées */
 .header__flag {
   display: flex;
   width: 20px;
@@ -63,6 +67,7 @@ defineEmits<{ 'toggle-theme': [] }>()
   letter-spacing: -0.5px;
 }
 
+/* "CI" en gris pour un effet de contraste avec "Calc" en orange */
 .header__title--dim { color: #666; }
 
 .header__right {
@@ -92,6 +97,7 @@ defineEmits<{ 'toggle-theme': [] }>()
   border-color: #c0c0c5;
 }
 
+/* Badge de version discret */
 .header__version {
   font-size: 9px;
   padding: 2px 8px;

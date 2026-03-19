@@ -1,5 +1,11 @@
 <template>
-  <!-- Clavier mode standard -->
+  <!-- Clavier du mode standard — grille 4x5
+       Disposition classique : fonctions en haut, chiffres au centre, opérateurs à droite
+       Les couleurs différencient les types de touches :
+       - Rouge : AC et DEL (actions destructives)
+       - Vert : pourcentage (fonction secondaire)
+       - Orange : opérateurs et touche égal
+       - Gris : chiffres -->
   <div class="grid">
     <CalculatorKey label="AC" color="#e71d36" bg="#1c1215" :is-dark="isDark" @press="calc.pressClear" />
     <CalculatorKey label="DEL" color="#e71d36" bg="#1c1215" :font-size="14" :is-dark="isDark" @press="calc.pressDelete" />
@@ -30,6 +36,8 @@
 
 <script setup lang="ts">
 defineProps<{ isDark: boolean }>()
+
+// Le composable useCalculator retourne le même état singleton partagé avec Display et History
 const calc = useCalculator()
 </script>
 

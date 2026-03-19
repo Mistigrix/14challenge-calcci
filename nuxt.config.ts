@@ -1,10 +1,13 @@
-// Configuration principale de Nuxt
+// Configuration Nuxt — point d'entrée de la configuration du framework
+// L'application est principalement côté client (SPA) avec le rendu Nuxt
 // https://nuxt.com/docs/api/configuration/nuxt-config
 export default defineNuxtConfig({
   compatibilityDate: '2025-03-01',
   devtools: { enabled: true },
 
-  // Polices Google Fonts
+  // Chargement des polices Google Fonts via le head HTML
+  // JetBrains Mono : police monospace principale (affichage, touches, labels)
+  // DM Sans : police sans-serif pour les textes descriptifs (à propos, etc.)
   app: {
     head: {
       title: 'CalcCI — Calculatrice',

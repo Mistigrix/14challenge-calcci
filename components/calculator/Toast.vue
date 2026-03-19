@@ -1,5 +1,6 @@
 <template>
-  <!-- Notification toast temporaire -->
+  <!-- Notification toast — apparaît brièvement en bas de l'écran
+       Utilisé pour confirmer la copie dans le presse-papier et autres retours visuels -->
   <Transition name="toast">
     <div v-if="visible" class="toast">
       {{ message }}
@@ -8,6 +9,7 @@
 </template>
 
 <script setup lang="ts">
+// Composant purement contrôlé par le parent via les props (pas d'état interne)
 defineProps<{
   message: string
   visible: boolean
@@ -15,6 +17,7 @@ defineProps<{
 </script>
 
 <style scoped>
+/* Position fixe centrée en bas — z-index élevé pour rester au-dessus de tout */
 .toast {
   position: fixed;
   bottom: 40px;
@@ -31,6 +34,7 @@ defineProps<{
   box-shadow: 0 4px 20px rgba(255, 159, 28, 0.3);
 }
 
+/* Animations d'entrée/sortie — glissement vertical avec fade */
 .toast-enter-active { animation: toast-in 0.25s ease-out; }
 .toast-leave-active { animation: toast-out 0.2s ease-in; }
 

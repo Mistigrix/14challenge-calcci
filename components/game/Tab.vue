@@ -1,12 +1,19 @@
 <template>
-  <!-- Onglet Jeu Speed Math -->
+  <!-- Onglet du jeu "Speed Math" — 3 écrans conditionnels :
+       1. Écran de démarrage (choix de difficulté + bouton jouer)
+       2. Écran de jeu (problème + clavier + stats en temps réel)
+       3. Écran de fin (résultats + partage + export PDF) -->
   <div class="game">
-    <!-- Écran de démarrage -->
+
+    <!-- === ÉCRAN DE DÉMARRAGE === -->
+    <!-- Affiché quand aucune partie n'est en cours ET qu'aucune réponse n'a été donnée
+         (totalAnswered === 0 distingue "jamais joué" de "partie terminée") -->
     <div v-if="!game.isPlaying.value && game.totalAnswered.value === 0" class="game__start">
       <div class="game__icon">🧮</div>
       <h3 class="game__title">Speed Math</h3>
       <p class="game__desc">Résous le plus de calculs possible avant la fin du temps !</p>
 
+      <!-- Sélecteur de difficulté — chaque niveau a un temps et des points différents -->
       <div class="game__diff">
         <button
           v-for="d in difficulties"
@@ -27,9 +34,9 @@
       <button class="game__play-btn" @click="game.startGame()">Jouer</button>
     </div>
 
-    <!-- En jeu -->
+    <!-- === ÉCRAN DE JEU === -->
     <div v-if="game.isPlaying.value" class="game__playing">
-      <!-- Barre de stats -->
+      <!-- Barre de statistiques en temps réel : score, temps restant, vies -->
       <div class="game__stats" :class="{ 'game__stats--light': !isDark }">
         <div class="game__stat">
           <span class="game__stat-label">Score</span>
@@ -37,6 +44,7 @@
         </div>
         <div class="game__stat">
           <span class="game__stat-label">Temps</span>
+          <!-- Le texte clignote en rouge quand il reste moins de 10 secondes -->
           <span class="game__stat-value" :class="{ 'game__stat-value--red': game.timeLeft.value <= 10 }">
             {{ game.timeLeft.value }}s
           </span>
@@ -47,12 +55,12 @@
         </div>
       </div>
 
-      <!-- Streak -->
+      <!-- Indicateur de série — n'apparaît qu'à partir de 3 bonnes réponses consécutives -->
       <div v-if="game.streak.value >= 3" class="game__streak">
         🔥 Série de {{ game.streak.value }} !
       </div>
 
-      <!-- Problème -->
+      <!-- Zone du problème avec feedback visuel (bordure verte/rouge selon la réponse) -->
       <div
         class="game__problem"
         :class="{
@@ -67,7 +75,7 @@
         </p>
       </div>
 
-      <!-- Clavier du jeu -->
+      <!-- Clavier numérique dédié au jeu — simplifié par rapport à la calculatrice -->
       <div class="grid">
         <CalculatorKey label="7" :is-dark="isDark" @press="() => game.inputDigit('7')" />
         <CalculatorKey label="8" :is-dark="isDark" @press="() => game.inputDigit('8')" />
@@ -86,12 +94,12 @@
       </div>
     </div>
 
-    <!-- Écran de fin -->
+    <!-- === ÉCRAN DE FIN DE PARTIE === -->
     <div v-if="!game.isPlaying.value && game.totalAnswered.value > 0" class="game__over">
       <div class="game__icon">{{ game.score.value >= game.bestScore.value ? '🏆' : '🎯' }}</div>
       <h3 class="game__title">Partie terminée !</h3>
 
-      <!-- Carte de score (utilisée pour le PDF) -->
+      <!-- Carte de score détaillée — sert aussi de base pour l'export PDF -->
       <div ref="scoreCard" class="game__results" :class="{ 'game__results--light': !isDark }">
         <div class="game__result-header">
           <span class="game__result-brand">CalcCI Speed Math</span>
@@ -123,7 +131,7 @@
         </div>
       </div>
 
-      <!-- Boutons d'action -->
+      <!-- Actions post-partie : rejouer, partager ou exporter -->
       <div class="game__actions">
         <button class="game__play-btn" @click="game.startGame()">Rejouer</button>
         <div class="game__share-row">
@@ -145,26 +153,29 @@ defineProps<{ isDark: boolean }>()
 const game = useGame()
 const scoreCard = ref<HTMLElement | null>(null)
 
+// Configuration des niveaux de difficulté avec leur durée respective
 const difficulties = [
   { key: 'facile' as const, label: 'Facile', emoji: '😊', time: 60 },
   { key: 'moyen' as const, label: 'Moyen', emoji: '🤔', time: 45 },
   { key: 'difficile' as const, label: 'Difficile', emoji: '🔥', time: 30 },
 ]
 
-// Date formatée pour l'affichage
+// Date formatée en français pour l'affichage dans la carte de score
 const currentDate = computed(() => {
   return new Date().toLocaleDateString('fr-FR', {
     day: 'numeric', month: 'long', year: 'numeric',
   })
 })
 
-// Précision en pourcentage
+// Calcul du pourcentage de précision (arrondi à l'entier)
 const accuracy = computed(() => {
   if (game.totalAnswered.value === 0) return 0
   return Math.round((game.correctAnswered.value / game.totalAnswered.value) * 100)
 })
 
-// Texte du score pour le partage
+// --- Partage du score ---
+
+// Génère le texte formaté pour le partage (compatible réseaux sociaux et messageries)
 function scoreText(): string {
   return [
     `🧮 CalcCI Speed Math`,
@@ -178,21 +189,19 @@ function scoreText(): string {
   ].join('\n')
 }
 
-// Partager via Web Share API ou copier dans le presse-papier
+// Tente d'abord le Web Share API natif (mobile), puis copie dans le presse-papier en fallback
 async function shareScore() {
   const text = scoreText()
 
-  // Essayer le Web Share API (mobile)
   if (navigator.share) {
     try {
       await navigator.share({ title: 'CalcCI Speed Math', text })
       return
     } catch {
-      // L'utilisateur a annulé ou erreur — on copie à la place
+      // L'utilisateur a annulé ou erreur — on passe au fallback
     }
   }
 
-  // Fallback : copier dans le presse-papier
   try {
     await navigator.clipboard.writeText(text)
     alert('Score copié dans le presse-papier !')
@@ -201,18 +210,20 @@ async function shareScore() {
   }
 }
 
-// Exporter le score en PDF avec design soigné
+// --- Export PDF ---
+// Génère un PDF A4 avec le design rétro-futuriste de l'app (fond sombre, accents néon, drapeau CI)
+// Utilise jsPDF en import dynamique pour ne charger la lib que si nécessaire
 async function exportPdf() {
   const { jsPDF } = await import('jspdf')
   const pdf = new jsPDF('p', 'mm', 'a4')
   const W = 210
   const H = 297
 
-  // --- Fond sombre ---
+  // --- Fond sombre du PDF ---
   pdf.setFillColor(13, 13, 15)
   pdf.rect(0, 0, W, H, 'F')
 
-  // --- Filigrane "CalcCI" répété en diagonale ---
+  // --- Filigrane "CalcCI" en diagonale pour un effet visuel premium ---
   pdf.setTextColor(30, 30, 35)
   pdf.setFontSize(48)
   for (let y = -20; y < H + 40; y += 45) {
@@ -221,16 +232,15 @@ async function exportPdf() {
     }
   }
 
-  // --- Orbe néon orange (cercle flou en haut à gauche) ---
+  // --- Orbes néon subtils (effet de lumière diffuse) ---
   pdf.setFillColor(255, 159, 28)
   pdf.setGState(new pdf.GState({ opacity: 0.04 }))
   pdf.circle(30, 40, 60, 'F')
-  // Orbe néon vert (cercle flou en bas à droite)
   pdf.setFillColor(46, 196, 182)
   pdf.circle(180, 260, 60, 'F')
   pdf.setGState(new pdf.GState({ opacity: 1 }))
 
-  // --- Drapeau CI en haut ---
+  // --- Drapeau CI centré en haut ---
   const flagY = 22
   const flagW = 30
   const flagH = 4
@@ -242,7 +252,7 @@ async function exportPdf() {
   pdf.setFillColor(46, 196, 182)
   pdf.rect(flagX + (flagW * 2) / 3, flagY, flagW / 3, flagH, 'F')
 
-  // --- Titre ---
+  // --- Titre et sous-titre ---
   pdf.setFontSize(32)
   pdf.setTextColor(255, 159, 28)
   pdf.text('CalcCI', W / 2, 40, { align: 'center' })
@@ -250,17 +260,17 @@ async function exportPdf() {
   pdf.setTextColor(100, 100, 100)
   pdf.text('Speed Math — Résultat de partie', W / 2, 48, { align: 'center' })
 
-  // --- Date ---
+  // Date du jour
   pdf.setFontSize(10)
   pdf.setTextColor(80, 80, 80)
   pdf.text(currentDate.value, W / 2, 56, { align: 'center' })
 
-  // --- Ligne de séparation ---
+  // Séparateur horizontal
   pdf.setDrawColor(255, 159, 28)
   pdf.setLineWidth(0.5)
   pdf.line(40, 62, W - 40, 62)
 
-  // --- Score principal (grand, centré) ---
+  // --- Score principal en grand format ---
   pdf.setFontSize(64)
   pdf.setTextColor(255, 159, 28)
   pdf.text(String(game.score.value), W / 2, 90, { align: 'center' })
@@ -268,22 +278,21 @@ async function exportPdf() {
   pdf.setTextColor(150, 150, 150)
   pdf.text('POINTS', W / 2, 98, { align: 'center' })
 
-  // --- Carte de stats ---
+  // --- Carte de statistiques détaillées ---
   const cardX = 30
   const cardY = 110
   const cardW = W - 60
   const cardH = 90
   const cardR = 4
 
-  // Fond de la carte
+  // Fond et bordure de la carte
   pdf.setFillColor(22, 22, 25)
   pdf.roundedRect(cardX, cardY, cardW, cardH, cardR, cardR, 'F')
-  // Bordure de la carte
   pdf.setDrawColor(40, 40, 48)
   pdf.setLineWidth(0.3)
   pdf.roundedRect(cardX, cardY, cardW, cardH, cardR, cardR, 'S')
 
-  // Contenu de la carte — ligne par ligne
+  // Lignes de stats avec couleurs différenciées
   const stats = [
     { label: 'Bonnes réponses', value: `${game.correctAnswered.value} / ${game.totalAnswered.value}`, color: [221, 221, 221] },
     { label: 'Précision', value: `${accuracy.value}%`, color: [46, 196, 182] },
@@ -298,30 +307,27 @@ async function exportPdf() {
   stats.forEach((stat, i) => {
     const y = startY + i * lineH
 
-    // Séparateur entre les lignes
     if (i > 0) {
       pdf.setDrawColor(35, 35, 40)
       pdf.setLineWidth(0.2)
       pdf.line(cardX + 10, y - 5, cardX + cardW - 10, y - 5)
     }
 
-    // Label
     pdf.setFontSize(11)
     pdf.setTextColor(120, 120, 120)
     pdf.text(stat.label, cardX + 14, y)
 
-    // Valeur
     pdf.setFontSize(13)
     pdf.setTextColor(stat.color[0], stat.color[1], stat.color[2])
     pdf.text(stat.value, cardX + cardW - 14, y, { align: 'right' })
   })
 
-  // --- Ligne de séparation basse ---
+  // Séparateur bas
   pdf.setDrawColor(40, 40, 48)
   pdf.setLineWidth(0.3)
   pdf.line(40, 215, W - 40, 215)
 
-  // --- Message motivant ---
+  // --- Message motivant adapté au score ---
   const messages = [
     { min: 0, text: 'Continue de t\'entraîner !' },
     { min: 50, text: 'Bien joué, tu progresses !' },
@@ -334,13 +340,12 @@ async function exportPdf() {
   pdf.setTextColor(46, 196, 182)
   pdf.text(msg?.text || '', W / 2, 225, { align: 'center' })
 
-  // --- QR / lien ---
+  // Lien vers l'application
   pdf.setFontSize(9)
   pdf.setTextColor(80, 80, 80)
   pdf.text('Joue toi aussi sur CalcCI — 225os.com', W / 2, 235, { align: 'center' })
 
-  // --- Pied de page ---
-  // Drapeau mini en bas
+  // --- Pied de page avec mini drapeau ---
   const fFlagY = 275
   const fFlagW = 16
   const fFlagX = (W - fFlagW) / 2
@@ -387,6 +392,7 @@ async function exportPdf() {
   line-height: 1.6;
 }
 
+/* --- Sélecteur de difficulté --- */
 .game__diff {
   display: flex;
   gap: 8px;
@@ -407,6 +413,7 @@ async function exportPdf() {
   transition: all 0.2s;
 }
 
+/* Bordure orange pour la difficulté sélectionnée */
 .game__diff-btn--active {
   border-color: var(--color-orange);
   background: rgba(255, 159, 28, 0.1);
@@ -434,6 +441,7 @@ async function exportPdf() {
   font-family: var(--font-mono);
 }
 
+/* Bouton "Jouer" avec ombre néon orange */
 .game__play-btn {
   padding: 12px 40px;
   border-radius: 10px;
@@ -453,6 +461,7 @@ async function exportPdf() {
   box-shadow: 0 6px 30px rgba(255, 159, 28, 0.4);
 }
 
+/* --- Barre de stats en jeu --- */
 .game__stats {
   display: flex;
   justify-content: space-between;
@@ -491,6 +500,7 @@ async function exportPdf() {
 }
 
 .game__stat-value--orange { color: var(--color-orange); }
+/* Clignotement rouge pour le temps critique (< 10s) */
 .game__stat-value--red { color: var(--color-red); animation: pulse 0.5s infinite; }
 
 @keyframes pulse {
@@ -498,6 +508,7 @@ async function exportPdf() {
   50% { opacity: 0.5; }
 }
 
+/* Indicateur de série avec animation d'apparition */
 .game__streak {
   text-align: center;
   font-size: 13px;
@@ -513,6 +524,7 @@ async function exportPdf() {
   to { transform: scale(1); opacity: 1; }
 }
 
+/* --- Zone du problème --- */
 .game__problem {
   background: var(--dark-display);
   border-radius: 12px;
@@ -528,11 +540,13 @@ async function exportPdf() {
   border-color: var(--light-border);
 }
 
+/* Feedback visuel : bordure verte pour bonne réponse */
 .game__problem--correct {
   border-color: var(--color-green);
   background: rgba(46, 196, 182, 0.05);
 }
 
+/* Feedback visuel : bordure rouge + tremblement pour mauvaise réponse */
 .game__problem--wrong {
   border-color: var(--color-red);
   background: rgba(231, 29, 54, 0.05);
@@ -565,6 +579,7 @@ async function exportPdf() {
 
 .game__answer-display--light { color: #333; }
 
+/* --- Carte de résultats de fin de partie --- */
 .game__results {
   background: var(--dark-display);
   border-radius: 10px;
@@ -627,6 +642,7 @@ async function exportPdf() {
   font-family: var(--font-mono);
 }
 
+/* --- Boutons d'action post-partie --- */
 .game__actions {
   display: flex;
   flex-direction: column;
@@ -657,6 +673,7 @@ async function exportPdf() {
   transform: scale(1.05);
 }
 
+/* Variante orange pour le bouton PDF */
 .game__share-btn--pdf {
   border-color: var(--color-orange);
   color: var(--color-orange);

@@ -1,5 +1,6 @@
 <template>
-  <!-- Écran d'affichage — clic pour copier le résultat -->
+  <!-- Écran d'affichage principal — un clic copie le résultat dans le presse-papier -->
+  <!-- Les effets scanline et glow reproduisent l'esthétique rétro des écrans LCD vintage -->
   <div class="display" :class="{ 'display--light': !isDark }" @click="$emit('copy')">
     <div class="display__scanline" />
     <div class="display__glow" />
@@ -20,7 +21,8 @@ defineEmits<{
   copy: []
 }>()
 
-// Adapter la taille du texte selon la longueur
+// Réduction progressive de la taille du texte quand le nombre de caractères augmente
+// pour que le résultat reste toujours visible sans débordement
 const displaySizeClass = computed(() => {
   if (props.value.length > 12) return 'display__value--small'
   if (props.value.length > 8) return 'display__value--medium'
@@ -29,6 +31,7 @@ const displaySizeClass = computed(() => {
 </script>
 
 <style scoped>
+/* --- Conteneur de l'écran --- */
 .display {
   background: #111114;
   border-radius: 12px;
@@ -46,10 +49,12 @@ const displaySizeClass = computed(() => {
   border-color: #d0d0d5;
 }
 
+/* L'indice "clic pour copier" n'apparaît qu'au survol */
 .display:hover .display__hint {
   opacity: 1;
 }
 
+/* Effet scanline — lignes horizontales subtiles imitant un écran CRT */
 .display__scanline {
   position: absolute;
   inset: 0;
@@ -63,6 +68,7 @@ const displaySizeClass = computed(() => {
   );
 }
 
+/* Halo lumineux subtil en haut à droite pour renforcer l'effet néon */
 .display__glow {
   position: absolute;
   top: -20px;
@@ -74,6 +80,7 @@ const displaySizeClass = computed(() => {
   pointer-events: none;
 }
 
+/* Expression en cours (historique inline) */
 .display__history {
   font-size: 12px;
   color: #555;
@@ -83,6 +90,7 @@ const displaySizeClass = computed(() => {
   min-height: 16px;
 }
 
+/* Valeur principale avec couleur orange signature et ombre néon */
 .display__value {
   font-size: 44px;
   font-weight: 300;
@@ -95,6 +103,7 @@ const displaySizeClass = computed(() => {
   text-shadow: 0 0 20px rgba(255, 159, 28, 0.19);
 }
 
+/* Tailles réduites pour les résultats longs */
 .display__value--medium { font-size: 36px; }
 .display__value--small { font-size: 28px; }
 
@@ -111,6 +120,7 @@ const displaySizeClass = computed(() => {
   pointer-events: none;
 }
 
+/* Ajustements pour le thème clair */
 .display--light .display__history { color: #999; }
 .display--light .display__hint { color: #aaa; }
 </style>

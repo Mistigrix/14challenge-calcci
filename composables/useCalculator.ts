@@ -1,18 +1,24 @@
 // Logique principale de la calculatrice
-// State partagé (singleton) — tous les composants accèdent à la même instance
+// Composable singleton : l'état est déclaré en dehors de la fonction
+// pour que tous les composants partagent la même instance réactive.
+// Cela évite de passer des props/events entre Display, StandardPad, ScientificPad, etc.
 
-// State déclaré EN DEHORS de la fonction = partagé entre tous les appels
+// --- État global partagé ---
+// Chaque ref est accessible par tout composant qui appelle useCalculator()
 const display = ref('0')
 const previousValue = ref<number | null>(null)
 const operator = ref<string | null>(null)
-const resetNext = ref(false)
-const history = ref('')
-const calcHistory = ref<string[]>([])
+const resetNext = ref(false) // Indique si le prochain chiffre doit remplacer l'affichage (après un opérateur ou =)
+const history = ref('') // Expression en cours (ex: "5 +")
+const calcHistory = ref<string[]>([]) // Historique des calculs terminés
 const toastMessage = ref('')
 const toastVisible = ref(false)
 
 export function useCalculator() {
-  // Calcul factoriel
+
+  // --- Utilitaires mathématiques ---
+
+  // Calcul factoriel itératif (plus performant que la récursion pour les grands n)
   function factorial(n: number): number {
     if (n <= 1) return 1
     let result = 1
@@ -20,12 +26,15 @@ export function useCalculator() {
     return result
   }
 
-  // Arrondir pour éviter les erreurs de virgule flottante
+  // Arrondi à 10 décimales pour compenser les erreurs de virgule flottante IEEE 754
+  // Ex: 0.1 + 0.2 donnerait 0.30000000000000004 sans cet arrondi
   function roundResult(value: number): number {
     return Math.round(value * 1e10) / 1e10
   }
 
-  // Effectuer un calcul entre deux nombres
+  // --- Moteur de calcul ---
+
+  // Effectue l'opération entre deux nombres ; retourne 'Error' si division par zéro
   function compute(a: number, b: number, op: string): number | string {
     let result: number
     switch (op) {
@@ -38,7 +47,10 @@ export function useCalculator() {
     return roundResult(result)
   }
 
-  // Appui sur un chiffre ou le point
+  // --- Actions utilisateur (chiffres, opérateurs, fonctions) ---
+
+  // Gère la saisie d'un chiffre ou du point décimal
+  // Plusieurs cas spéciaux : état d'erreur, remplacement après opérateur, zéro initial, double point
   function pressNumber(n: string) {
     if (display.value === 'Error') { display.value = n; return }
     if (resetNext.value) { display.value = n; resetNext.value = false; return }
@@ -47,10 +59,12 @@ export function useCalculator() {
     display.value += n
   }
 
-  // Appui sur un opérateur (+, -, *, /)
+  // Gère le choix d'un opérateur (+, -, *, /)
+  // Si un calcul est déjà en cours (chaînage), on le résout d'abord avant d'appliquer le nouvel opérateur
   function pressOperator(nextOp: string) {
     const current = parseFloat(display.value)
     if (previousValue.value !== null && operator.value && !resetNext.value) {
+      // Chaînage : résoudre le calcul précédent avant d'enchaîner
       const result = compute(previousValue.value, current, operator.value)
       display.value = String(result)
       previousValue.value = typeof result === 'number' ? result : null
@@ -63,7 +77,7 @@ export function useCalculator() {
     resetNext.value = true
   }
 
-  // Appui sur égal
+  // Résout le calcul en cours et ajoute le résultat à l'historique
   function pressEquals() {
     if (previousValue.value === null || operator.value === null) return
     const current = parseFloat(display.value)
@@ -71,7 +85,7 @@ export function useCalculator() {
     const entry = `${previousValue.value} ${operator.value} ${current} = ${result}`
     history.value = `${previousValue.value} ${operator.value} ${current} =`
 
-    // Ajouter à l'historique (max 20 entrées)
+    // L'historique est limité à 20 entrées pour éviter une consommation mémoire excessive
     calcHistory.value.unshift(entry)
     if (calcHistory.value.length > 20) calcHistory.value.pop()
 
@@ -81,7 +95,7 @@ export function useCalculator() {
     resetNext.value = true
   }
 
-  // Effacer tout
+  // Réinitialise complètement la calculatrice (touche AC)
   function pressClear() {
     display.value = '0'
     previousValue.value = null
@@ -90,23 +104,25 @@ export function useCalculator() {
     history.value = ''
   }
 
-  // Supprimer le dernier caractère
+  // Supprime le dernier caractère saisi ; revient à '0' si un seul caractère reste
   function pressDelete() {
     display.value = display.value.length > 1 ? display.value.slice(0, -1) : '0'
   }
 
-  // Pourcentage
+  // Convertit la valeur affichée en pourcentage (division par 100)
   function pressPercent() {
     display.value = String(parseFloat(display.value) / 100)
     resetNext.value = true
   }
 
-  // Inverser le signe
+  // Inverse le signe de la valeur affichée (+/-)
   function pressNegate() {
     display.value = String(parseFloat(display.value) * -1)
   }
 
-  // Fonctions scientifiques
+  // --- Fonctions scientifiques ---
+  // Les fonctions trigonométriques travaillent en degrés (conversion vers radians via * PI / 180)
+  // Les cas d'erreur (log de négatif, racine de négatif, etc.) retournent 'Error'
   function pressScientific(fn: string) {
     const v = parseFloat(display.value)
     let result: number | string
@@ -121,7 +137,7 @@ export function useCalculator() {
       case 'log': result = v <= 0 ? 'Error' : roundResult(Math.log10(v)); break
       case 'ln': result = v <= 0 ? 'Error' : roundResult(Math.log(v)); break
       case 'inv': result = v === 0 ? 'Error' : roundResult(1 / v); break
-      case 'fact': result = v < 0 || v > 170 ? 'Error' : factorial(Math.round(v)); break
+      case 'fact': result = v < 0 || v > 170 ? 'Error' : factorial(Math.round(v)); break // 170! est la limite avant Infinity en JS
       case 'pi': result = Math.PI; break
       case 'e': result = Math.E; break
       case 'abs': result = Math.abs(v); break
@@ -133,17 +149,20 @@ export function useCalculator() {
     resetNext.value = true
   }
 
-  // Formater l'affichage (grands nombres en notation scientifique)
+  // --- Formatage de l'affichage ---
+  // Les très grands nombres passent en notation scientifique pour tenir dans l'écran
   function formattedDisplay(): string {
     if (display.value === 'Error') return 'Error'
     const num = parseFloat(display.value)
     if (isNaN(num)) return display.value
-    if (display.value.endsWith('.')) return display.value
+    if (display.value.endsWith('.')) return display.value // Préserver le point pendant la saisie
     if (Math.abs(num) >= 1e12) return num.toExponential(4)
     return display.value
   }
 
-  // Copier le résultat dans le presse-papier
+  // --- Presse-papier et notifications ---
+
+  // Copie le résultat actuel dans le presse-papier via l'API Clipboard
   async function copyResult() {
     try {
       await navigator.clipboard.writeText(display.value)
@@ -153,14 +172,17 @@ export function useCalculator() {
     }
   }
 
-  // Afficher un toast temporaire
+  // Affiche un toast temporaire (1.5s) pour les retours visuels non-bloquants
   function showToast(message: string) {
     toastMessage.value = message
     toastVisible.value = true
     setTimeout(() => { toastVisible.value = false }, 1500)
   }
 
-  // Charger un résultat depuis l'historique
+  // --- Interaction avec l'historique ---
+
+  // Permet de recharger un résultat depuis l'historique dans l'affichage
+  // Le format attendu est "expression = résultat", on extrait la partie après le "="
   function loadFromHistory(entry: string) {
     const parts = entry.split(' = ')
     if (parts.length === 2) {
@@ -169,7 +191,7 @@ export function useCalculator() {
     }
   }
 
-  // Vider l'historique
+  // Vide tout l'historique des calculs
   function clearHistory() {
     calcHistory.value = []
   }

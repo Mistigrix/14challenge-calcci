@@ -1,13 +1,15 @@
 <template>
-  <!-- Historique compact et dépliable -->
+  <!-- Panneau d'historique dépliable
+       Affiche les 20 derniers calculs ; un clic sur une entrée recharge le résultat dans l'affichage -->
   <div class="history" :class="{ 'history--light': !isDark }">
-    <!-- Bouton toggle -->
+    <!-- Bouton toggle pour ouvrir/fermer l'historique -->
     <button class="history__toggle" :class="{ 'history__toggle--light': !isDark }" @click="isOpen = !isOpen">
       <span class="history__toggle-left">
         <span class="history__toggle-icon" :class="{ 'history__toggle-icon--open': isOpen }">&#9654;</span>
         <span class="history__toggle-label">Historique</span>
         <span class="history__badge">{{ entries.length }}</span>
       </span>
+      <!-- Le bouton "Effacer" n'apparaît que quand l'historique est ouvert et non vide -->
       <button
         v-if="entries.length > 0 && isOpen"
         class="history__clear"
@@ -18,7 +20,7 @@
       </button>
     </button>
 
-    <!-- Liste dépliable -->
+    <!-- Liste animée avec transition slide -->
     <Transition name="slide">
       <div v-if="isOpen" class="history__list">
         <div
@@ -49,7 +51,8 @@ defineEmits<{
 
 const isOpen = ref(false)
 
-// Séparer l'expression et le résultat ("5 + 3 = 8" → "5 + 3" et "8")
+// Extraction de l'expression et du résultat depuis le format "5 + 3 = 8"
+// On sépare sur " = " pour isoler les deux parties
 function getExpression(entry: string): string {
   const parts = entry.split(' = ')
   return parts[0] || entry
@@ -66,7 +69,7 @@ function getResult(entry: string): string {
   margin-bottom: 12px;
 }
 
-/* Bouton toggle */
+/* --- Bouton d'ouverture/fermeture --- */
 .history__toggle {
   width: 100%;
   display: flex;
@@ -95,6 +98,7 @@ function getResult(entry: string): string {
   gap: 8px;
 }
 
+/* Flèche qui tourne à 90° quand le panneau est ouvert */
 .history__toggle-icon {
   font-size: 8px;
   color: var(--dark-text-dim);
@@ -113,6 +117,7 @@ function getResult(entry: string): string {
   font-weight: 500;
 }
 
+/* Badge compteur en orange */
 .history__badge {
   font-size: 9px;
   font-weight: 700;
@@ -123,7 +128,7 @@ function getResult(entry: string): string {
   font-family: var(--font-mono);
 }
 
-/* Bouton effacer */
+/* --- Bouton de suppression de l'historique --- */
 .history__clear {
   font-size: 9px;
   color: var(--color-red);
@@ -145,7 +150,7 @@ function getResult(entry: string): string {
   background: rgba(231, 29, 54, 0.06);
 }
 
-/* Liste */
+/* --- Liste scrollable des entrées --- */
 .history__list {
   margin-top: 6px;
   max-height: 160px;
@@ -156,7 +161,7 @@ function getResult(entry: string): string {
   padding-right: 2px;
 }
 
-/* Scrollbar custom */
+/* Scrollbar fine et discrète */
 .history__list::-webkit-scrollbar {
   width: 3px;
 }
@@ -170,7 +175,8 @@ function getResult(entry: string): string {
   border-radius: 3px;
 }
 
-/* Entrée d'historique */
+/* --- Entrée individuelle --- */
+/* Bordure orange au survol pour indiquer que l'entrée est cliquable */
 .history__entry {
   display: flex;
   justify-content: space-between;
@@ -219,7 +225,7 @@ function getResult(entry: string): string {
   color: #d48600;
 }
 
-/* Animation d'ouverture/fermeture */
+/* --- Animation d'ouverture/fermeture du panneau --- */
 .slide-enter-active {
   animation: slide-down 0.2s ease-out;
 }

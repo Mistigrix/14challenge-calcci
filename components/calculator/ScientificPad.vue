@@ -1,7 +1,9 @@
 <template>
-  <!-- Clavier mode scientifique -->
+  <!-- Clavier du mode scientifique — combine les fonctions scientifiques (grille 5 colonnes)
+       et un pavé numérique complet (grille 4 colonnes)
+       Les fonctions scientifiques sont en haut pour un accès rapide avant de saisir un nombre -->
   <div>
-    <!-- Touches scientifiques -->
+    <!-- Touches scientifiques : trigonométrie, puissances, logarithmes, constantes -->
     <div class="sci-grid">
       <CalculatorSciKey label="sin" :is-dark="isDark" @press="() => calc.pressScientific('sin')" />
       <CalculatorSciKey label="cos" :is-dark="isDark" @press="() => calc.pressScientific('cos')" />
@@ -20,7 +22,8 @@
       <CalculatorSciKey label="AC" :is-dark="isDark" @press="calc.pressClear" />
     </div>
 
-    <!-- Touches numériques -->
+    <!-- Pavé numérique — même disposition que le mode standard mais avec une police réduite
+         pour compenser l'espace pris par les touches scientifiques au-dessus -->
     <div class="num-grid">
       <CalculatorKey label="7" :font-size="16" :is-dark="isDark" @press="() => calc.pressNumber('7')" />
       <CalculatorKey label="8" :font-size="16" :is-dark="isDark" @press="() => calc.pressNumber('8')" />
@@ -51,6 +54,7 @@ const calc = useCalculator()
 </script>
 
 <style scoped>
+/* Grille scientifique : 5 colonnes pour les 15 fonctions (3 lignes) */
 .sci-grid {
   display: grid;
   grid-template-columns: repeat(5, 1fr);
@@ -58,6 +62,7 @@ const calc = useCalculator()
   margin-bottom: 10px;
 }
 
+/* Grille numérique standard : 4 colonnes */
 .num-grid {
   display: grid;
   grid-template-columns: repeat(4, 1fr);

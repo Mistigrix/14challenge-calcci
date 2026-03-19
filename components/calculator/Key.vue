@@ -1,5 +1,7 @@
 <template>
-  <!-- Bouton de la calculatrice avec effet ripple + support tactile -->
+  <!-- Bouton générique de la calculatrice
+       Gère à la fois la souris et le tactile avec un effet ripple Material Design
+       et une animation de pression (scale) pour un retour haptique visuel -->
   <button
     class="key"
     :class="{ 'key--wide': span === 2, 'key--light': !isDark }"
@@ -17,12 +19,13 @@
 </template>
 
 <script setup lang="ts">
+// Les valeurs par défaut correspondent au style d'une touche numérique standard (fond sombre, texte clair)
 withDefaults(defineProps<{
   label: string
   color?: string
   bg?: string
   fontSize?: number
-  span?: number
+  span?: number      // span=2 pour les touches larges (ex: "0")
   isDark?: boolean
 }>(), {
   color: '#DDD',
@@ -36,6 +39,8 @@ defineEmits<{
   press: []
 }>()
 
+// --- Effet ripple ---
+// Cercle qui s'étend depuis le point de contact, inspiré du Material Design
 const rippleActive = ref(false)
 const rippleStyle = ref({})
 
@@ -44,6 +49,9 @@ function triggerRipple(x: number, y: number) {
   rippleActive.value = true
   setTimeout(() => { rippleActive.value = false }, 400)
 }
+
+// --- Gestion souris et tactile ---
+// L'animation scale(0.94) donne un effet d'enfoncement au bouton
 
 function onPress(e: MouseEvent) {
   const el = e.currentTarget as HTMLElement
@@ -82,18 +90,21 @@ function onRelease(e: Event) {
   letter-spacing: 0.5px;
   position: relative;
   overflow: hidden;
-  -webkit-tap-highlight-color: transparent;
+  -webkit-tap-highlight-color: transparent; /* Supprime le flash bleu sur iOS/Android */
   user-select: none;
 }
 
+/* Touche double largeur (grid-column: span 2) */
 .key--wide { grid-column: span 2; }
 .key--light { border-color: #d0d0d5; }
 
+/* Le z-index place le label au-dessus du ripple */
 .key__label {
   position: relative;
   z-index: 1;
 }
 
+/* Animation ripple : cercle qui s'étend et s'estompe */
 .key__ripple {
   position: absolute;
   width: 100px;
